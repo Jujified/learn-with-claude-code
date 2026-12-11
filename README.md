@@ -51,10 +51,11 @@ Then tell it what you want to learn:
 /teach linear algebra
 ```
 
-On the first run it creates `.claude/learn.json` from the template and asks two questions: what
-language to teach you in, and where to keep topic folders. Give it an absolute path to a folder
-inside your Obsidian vault (for example `/Users/you/Vault/Learning`); the default is `topics/`
-inside the project. After that it goes straight into the probe.
+On the first run it creates `.claude/learn.json` from the template and asks where to keep topic
+folders. Give it an absolute path to a folder inside your Obsidian vault (for example
+`/Users/you/Vault/Learning`); the default is `topics/` inside the project. If that folder already
+has a `learner.md`, it takes your language from there; otherwise it asks. After that it goes
+straight into the probe.
 
 Each topic gets its own folder:
 
@@ -68,6 +69,82 @@ topics/<topic-slug>/
 
 `log.md` is also the system's memory. Start a new session on the same topic and the tutor reads
 the log, picks up where you stopped, and does not re-teach what is already closed.
+
+## Everything lives in the vault
+
+The repo holds only the tutor. Everything about you sits in the folder `topicsRoot` points to:
+
+```
+<topicsRoot>/
+  learner.md     ← your profile: language, classes, standing feedback on how to teach you
+  Inputs/        ← class material; the project's Inputs/ is a git-ignored link to this folder
+    math/hw/     ← homework synced from GitHub, plus INDEX.md (if you set up a homework source)
+  <topic-slug>/  ← one folder per topic (log.md, current.md, sources/, viz/)
+```
+
+The tutor reads `learner.md` at the start of every session (it creates it from
+`.claude/learner.example.md` the first time) and adds to it when you give it feedback that should
+last. Claude Code's own memory stays on one computer; this file goes wherever your vault goes.
+
+### Homework sync
+
+If your class homework lands in a GitHub repo (private is fine), list it under `homework` in the
+config:
+
+```json
+"homework": [{
+  "subject": "math",
+  "covers": "calculus: limits, derivatives, series",
+  "repo": "you/math-hw",
+  "branch": "main",
+  "path": "hw",
+  "dest": "Inputs/math/hw"
+}]
+```
+
+When a topic falls under `covers`, the tutor first runs `node .claude/tools/sync-homework.mjs`.
+It reads the repo through the GitHub CLI, downloads only files in `path` that are new or changed
+(compared by Git blob hash), and writes `INDEX.md` in `dest`: one row per assignment with its due
+date, sections, problem numbers and the teacher's notes when the repo has `*.manifest.json` files
+next to the PDFs, otherwise a plain file list. The tutor reads the index and opens only the
+homework that bears on the topic. Nothing is cloned, so large files elsewhere in that repo are
+never downloaded, and nothing is committed here. Requires `gh auth login`. Offline, the tutor
+says so and uses what is already in the vault.
+
+### Your own private copy, synced across computers
+
+Keep a private copy of this repo with your settings in it, and a new computer needs nothing but a
+clone:
+
+1. Create a private repo and push this one to it. Keep this repo as `upstream` to pull updates.
+2. Add `.claude/learn.defaults.json` with your settings. It overrides the template when
+   `learn.json` is first created, so the tutor asks nothing on a fresh clone. Use `~` in paths so
+   the file works for any user name:
+
+   ```json
+   {
+     "language": "English",
+     "topicsRoot": "~/Library/Mobile Documents/iCloud~md~obsidian/Documents/Obsidian/Learning",
+     "autoSync": true,
+     "homework": [ ... ]
+   }
+   ```
+
+3. `"autoSync": true` turns on `.claude/hooks/autosync.mjs`. At session start it commits anything
+   left over, pulls with rebase and pushes; at session end it commits every change to files git
+   doesn't ignore and pushes. Edits you make to the tutor on one computer are on the next one when
+   you open it. It only runs on `main` (set `autoSyncBranch` to change that), skips during a merge
+   or rebase, and never touches git-ignored files. It commits and pushes without asking, so turn it
+   on only in a repo you own.
+
+On a new computer, once your vault has synced:
+
+```bash
+git clone https://github.com/you/learn-private.git
+cd learn-private
+gh auth login        # once, only if you use homework sync
+claude
+```
 
 ## Reading in Obsidian
 
@@ -135,6 +212,7 @@ apply in whatever language you're taught in.
 
 - [Claude Code](https://claude.com/claude-code)
 - Node.js — for the log hook and the SVG rasteriser (no npm dependencies)
+- [GitHub CLI](https://cli.github.com), logged in, optional — only for homework sync
 - Chrome or Edge, optional — only for rendering geometric SVG diagrams
 - Obsidian, recommended. Point `topicsRoot` at a folder in your vault and lessons land there,
   fully rendered. Any Markdown reader that reloads changed files works too
@@ -148,6 +226,9 @@ apply in whatever language you're taught in.
 | Fact-checking subagent | `.claude/agents/researcher.md` | `agents/researcher.md` |
 | Geometric diagram subagent | `.claude/agents/svg-maker.md` | `agents/svg-maker.md` |
 | SVG → PNG rasteriser | `.claude/tools/render-svg.mjs` | `extensions/visual-tools/` |
+| Homework sync | `.claude/tools/sync-homework.mjs` | none |
+| Learner profile | `<topicsRoot>/learner.md`, from `.claude/learner.example.md` | none |
+| Cross-computer sync of a private copy | `.claude/hooks/autosync.mjs`, opt-in | none |
 | Session → Markdown log and `current.md` | `.claude/hooks/md-log.mjs`, wired in `.claude/settings.json` | `extensions/md-log.ts` |
 | Writing rules | *Writing: no AI slop* in `.claude/skills/teach/SKILL.md` | none (adapted from [no-ai-slop](https://github.com/petergyang/no-ai-slop)) |
 | Local config and state | `.claude/learn.json` (git-ignored) | `/md-log` command |
@@ -157,16 +238,19 @@ apply in whatever language you're taught in.
 ## Configuration
 
 `.claude/learn.json` is local to your machine and git-ignored, so your learning never ends up in a
-commit. It is created from `.claude/learn.example.json` on first run.
+commit. It is created from `.claude/learn.example.json` on first run, with
+`.claude/learn.defaults.json` laid over it if your copy of the repo has one.
 
 | Key | Meaning |
 |---|---|
 | `language` | The language you are taught in — prose, quiz options, grading, everything |
-| `topicsRoot` | Where topic folders live. Absolute (e.g. an Obsidian vault) or relative to the project |
+| `topicsRoot` | Where topic folders live. Absolute (e.g. an Obsidian vault), `~/...`, or relative to the project |
 | `topic` | The active topic slug. Changing topics is a question the tutor asks, not a silent switch |
 | `labels` | Headings used inside `log.md`, so the log reads naturally in your language |
 | `sessions` | Managed automatically — how much of each transcript has been mirrored. Don't edit |
 | `pendingAsks`, `deniedAsks`, `quizFlow` | Managed automatically by the log hook: open questions, rejected quiz calls, and the lesson-to-quiz handoff. Don't edit |
+| `homework` | Homework sources to sync into the vault. See [Homework sync](#homework-sync) |
+| `autoSync`, `autoSyncBranch` | Commit and push this repo at session end, pull at start. Off by default. See [Your own private copy](#your-own-private-copy-synced-across-computers) |
 
 ## Teaching rules added on top of the original
 

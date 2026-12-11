@@ -7,5 +7,7 @@
     "question": "Question",
     "answer": "My answer"
   },
-  "sessions": {}
+  "sessions": {},
+  "homework": [],
+  "autoSync": false
 }

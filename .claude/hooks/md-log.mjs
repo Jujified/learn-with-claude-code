@@ -39,7 +39,7 @@
  * Config + state live in .claude/learn.json (git-ignored; see .claude/learn.example.json):
  *   {
  *     "language":    "<what the teacher teaches in>",
- *     "topicsRoot":  "<dir holding one folder per topic; absolute, or relative to the project>",
+ *     "topicsRoot":  "<dir holding one folder per topic; absolute, ~/..., or relative to the project>",
  *     "topic":       "<active topic slug, or null>",
  *     "labels":      { "user": "...", "question": "...", "answer": "..." },
  *     "sessions":    { "<session_id>": <transcript lines already consumed> },
@@ -50,6 +50,7 @@
  * With no config or no active topic, this hook is a no-op.
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -113,7 +114,8 @@ try {
 }
 if (!cfg || !cfg.topic) process.exit(0); // no active topic
 
-const root = cfg.topicsRoot || "topics";
+const rawRoot = cfg.topicsRoot || "topics";
+const root = /^~(\/|$)/.test(rawRoot) ? path.join(os.homedir(), rawRoot.slice(1)) : rawRoot;
 const topicDir = path.isAbsolute(root)
   ? path.join(root, cfg.topic)
   : path.join(PROJECT_DIR, root, cfg.topic);
