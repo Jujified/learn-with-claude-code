@@ -78,6 +78,7 @@ The repo holds only the tutor. Everything about you sits in the folder `topicsRo
 <topicsRoot>/
   learner.md     ← your profile: language, classes, standing feedback on how to teach you
   Inputs/        ← class material; the project's Inputs/ is a git-ignored link to this folder
+    math/        ← files you drop in by hand (problem sets, notes), listed in MATERIALS.md
     math/hw/     ← homework synced from GitHub, plus INDEX.md (if you set up a homework source)
   <topic-slug>/  ← one folder per topic (log.md, current.md, sources/, viz/)
 ```
@@ -107,7 +108,9 @@ It reads the repo through the GitHub CLI, downloads only files in `path` that ar
 (compared by Git blob hash), and writes `INDEX.md` in `dest`: one row per assignment with its due
 date, sections, problem numbers and the teacher's notes when the repo has `*.manifest.json` files
 next to the PDFs, otherwise a plain file list. The tutor reads the index and opens only the
-homework that bears on the topic. Nothing is cloned, so large files elsewhere in that repo are
+homework that bears on the topic. The same run lists the files you dropped by hand into the
+subject folder (the one holding `dest`, e.g. `Inputs/math/`) in `MATERIALS.md` there, and the
+tutor tells you which are new since the last session. Nothing is cloned, so large files elsewhere in that repo are
 never downloaded, and nothing is committed here. Requires `gh auth login`. Offline, the tutor
 says so and uses what is already in the vault.
 
