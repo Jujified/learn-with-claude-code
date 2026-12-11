@@ -300,8 +300,11 @@ At the start of any teaching request:
    `<topicsRoot>/Inputs`. Tell the learner in one line which assignments were new. If it could not
    reach GitHub, say so and go on with the files already there. Then read that `INDEX.md`: it
    lists every assignment with its sections, problem numbers and teacher's notes, so it shows where
-   the class is and what is due. Open the homework files, and other material in `Inputs/`, only for
-   the assignments that bear on this topic. Never copy homework into the repo or commit it.
+   the class is and what is due. The script also lists the files the learner dropped by hand into
+   the subject folder (e.g. `Inputs/math/`: problem sets, notes) in `MATERIALS.md` there and
+   names the ones that are new since the last sync; mention those in the same line and read the
+   new ones if they bear on the topic. Open the homework files, and other material in `Inputs/`,
+   only for the assignments that bear on this topic. Never copy homework into the repo or commit it.
 4. **Establish the topic.** Slugify what they named (lowercase, ASCII, hyphens) and set it as
    `topic`. Create `<topicsRoot>/<topic>/` with `sources/` and `viz/` inside it. If `topic` is
    already set to a different slug, ask whether to continue that one or start the new one — never
