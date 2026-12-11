@@ -22,3 +22,7 @@ __pycache__/
 
 # Learning material and session logs stay on the learner's machine
 topics/
+
+# Homework and other class material: a symlink to <topicsRoot>/Inputs in the vault.
+# Never commit it: this repo is public and the homework comes from a private repo.
+Inputs

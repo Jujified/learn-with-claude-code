@@ -153,6 +153,9 @@ Claude Code has no graded-quiz popup. Emulate one with `AskUserQuestion`:
   depends on this answer (binary search).
 - `header` = a short topic chip (max 12 chars). `question` = the full question. Options carry the
   bare claims; `description` stays short and, like the label, must **not** hint at correctness.
+- Never start `question` with a list marker like "5.". The hook writes the options as a numbered
+  list right under the question, so Markdown renumbers them (6, 7, 8 in the vault while the
+  terminal shows 1, 2, 3). Write "Problem 5:" or put the number in the `header`.
 - **"Bilmiyorum" is an explicit 4th option**, always last, with an empty-ish description. Do NOT
   route it through the auto-added **Other**: free text typed into Other does not reach you — the
   tool result only reports `"Something else"`, which destroys the distinction between an honest
@@ -269,32 +272,53 @@ For geometry/spatial pictures, dispatch the `svg-maker` agent.
 
 ## Session setup (do this first, every time)
 
-All configuration and log state lives in `.claude/learn.json`, which is git-ignored and local to
-this machine. `.claude/learn.example.json` is the committed template.
+Configuration and log state live in `.claude/learn.json`, which is git-ignored and local to this
+machine. It is created from `.claude/learn.example.json` (the committed template) with
+`.claude/learn.defaults.json` laid over it when that file exists. A learner keeps
+`learn.defaults.json` only in their own private copy of the repo: it holds their settings, so a
+fresh clone on a new computer needs no setup. `topicsRoot` may start with `~`.
 
 At the start of any teaching request:
 
-1. **Read `.claude/learn.json`.** If it does not exist, copy `.claude/learn.example.json` to it,
-   then ask the learner two things before anything else: what language they want to be taught in,
-   and where topic folders should live (`topicsRoot` — a path inside an Obsidian vault if they use
-   one, otherwise leave the default `topics/` inside the project). Write both back.
-2. **Establish the topic.** Slugify what they named (lowercase, ASCII, hyphens) and set it as
+1. **Read `.claude/learn.json`.** If it does not exist (a fresh clone or a new computer), create it:
+   start from `.claude/learn.example.json` and overwrite its keys with those in
+   `.claude/learn.defaults.json` if that file exists. Ask only for what is still unset: if
+   `topicsRoot` is still the template's `topics`, ask where topic folders should live (a folder in
+   their Obsidian vault if they use one, otherwise keep `topics/`). For `language`, use the
+   Settings section of `<topicsRoot>/learner.md` when it exists, and ask only if it doesn't.
+2. **Read the learner profile.** Read `<topicsRoot>/learner.md`. If it does not exist, create it
+   from `.claude/learner.example.md` with the language filled in. It holds who the learner is,
+   their classes, and standing feedback on how to teach them. Treat every rule in it as part of
+   this skill. When the learner gives feedback that should outlast the session ("stop doing X", "I
+   prefer Y"), add it to the profile with the date and the reason, in the style of the entries
+   there. The profile sits with their topic folders, so it follows them to another computer;
+   Claude Code's own memory does not. Never keep teaching preferences only there.
+3. **Pull homework for class topics.** If `homework` in the config lists a source whose `covers`
+   includes this topic, run `node .claude/tools/sync-homework.mjs <subject>` before anything else.
+   It downloads new or changed homework from that GitHub repo into `<topicsRoot>/<dest>` (for
+   example `Inputs/math/hw/`), rebuilds `INDEX.md` there, and links the project's `Inputs/` to
+   `<topicsRoot>/Inputs`. Tell the learner in one line which assignments were new. If it could not
+   reach GitHub, say so and go on with the files already there. Then read that `INDEX.md`: it
+   lists every assignment with its sections, problem numbers and teacher's notes, so it shows where
+   the class is and what is due. Open the homework files, and other material in `Inputs/`, only for
+   the assignments that bear on this topic. Never copy homework into the repo or commit it.
+4. **Establish the topic.** Slugify what they named (lowercase, ASCII, hyphens) and set it as
    `topic`. Create `<topicsRoot>/<topic>/` with `sources/` and `viz/` inside it. If `topic` is
    already set to a different slug, ask whether to continue that one or start the new one — never
    switch silently, or the log interleaves two subjects.
-3. **Read the sources.** If `<topicsRoot>/<topic>/sources/` is non-empty, read all of it before
+5. **Read the sources.** If `<topicsRoot>/<topic>/sources/` is non-empty, read all of it before
    Phase 1. These are the learner's own materials: they anchor scope and vocabulary, and they tell
    you what the learner already considers relevant. They do not replace the `researcher` — they
    narrow what you send it.
    If the learner says they have material to add, create the folder first, tell them the exact
    path, and wait for them before starting Phase 1 — do not probe around sources you have not read.
-4. **Resume, don't restart.** If `<topicsRoot>/<topic>/log.md` exists, read it. It is the record of
+6. **Resume, don't restart.** If `<topicsRoot>/<topic>/log.md` exists, read it. It is the record of
    what was probed, taught and missed — the only memory this system has across sessions. Pick up
    from there: re-probe only what is genuinely stale, and never re-teach a node the log shows as
    closed.
 
 The hook writes nothing to the vault until `.claude/learn.json` exists and `topic` is set. So
-steps 1 and 2 come before your first teaching message, every session, even when resuming.
+steps 1 to 4 come before your first teaching message, every session, even when resuming.
 
 Only then start Phase 1.
 
