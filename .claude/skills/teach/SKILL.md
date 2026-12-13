@@ -314,8 +314,28 @@ At the start of any teaching request:
    path, and wait for them before starting Phase 1 — do not probe around sources you have not read.
 6. **Resume, don't restart.** If `<topicsRoot>/<topic>/log.md` exists, read it. It is the record of
    what was probed, taught and missed — the only memory this system has across sessions. Pick up
-   from there: re-probe only what is genuinely stale, and never re-teach a node the log shows as
-   closed.
+   from there instead of starting cold. A node the log shows as closed is not finished for good:
+   it comes back for review (see *Spaced review* below), and if a review question misses, it is
+   open again and gets re-taught like any other node.
+7. **Find material to review.** Skim the logs of the learner's other topic folders on the same
+   subject, especially older ones, for nodes that were taught or missed there. They are the pool
+   for spaced review in this session.
+
+### Spaced review
+
+Knowledge fades unless it is retrieved, and retrieval spread over days holds far better than the
+same practice massed into one sitting. So a closed node is never retired. Mix review into every
+session:
+
+- **In the probe**, include a few questions on earlier material: closed nodes from this topic's log
+  and from older topics on the same subject. Weight toward what was missed before, or closed
+  longest ago.
+- **During teaching**, now and then pose a quick quiz question on an earlier node, especially one
+  the current node builds on. Use the quiz protocol, and grade it like any other.
+- **A miss reopens the node.** Treat it as the probe treats any miss: find out what kind it is
+  (slip, gap or misconception) and re-teach what is gone.
+- Keep it occasional. Review supports the current goal; it doesn't replace it. When the learner's
+  tests are cumulative (see their profile), review earlier units more often.
 
 The hook writes nothing to the vault until `.claude/learn.json` exists and `topic` is set. So
 steps 1 to 4 come before your first teaching message, every session, even when resuming.
