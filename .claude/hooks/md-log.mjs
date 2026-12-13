@@ -248,8 +248,11 @@ function renderQuestions(qs) {
   const parts = [];
   for (const q of qs) {
     parts.push(`\n#### ${q.header || labels.question}\n\n${q.question}\n`);
+    // A blank line between options makes a loose list, so tall math (stacked fractions) in one
+    // option doesn't collide with the next. A blank description adds no trailing dash.
     for (const [n, o] of (q.options || []).entries()) {
-      parts.push(`${n + 1}. **${o.label}**${o.description ? ` — ${o.description}` : ""}`);
+      const desc = (o.description || "").trim();
+      parts.push(`${n + 1}. **${o.label}**${desc ? ` — ${desc}` : ""}\n`);
     }
     parts.push("");
   }
