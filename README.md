@@ -68,7 +68,8 @@ topics/<topic-slug>/
 ```
 
 `log.md` is also the system's memory. Start a new session on the same topic and the tutor reads
-the log, picks up where you stopped, and does not re-teach what is already closed.
+the log and picks up where you stopped. Closed material isn't retired: the tutor mixes review
+questions on it, and on older topics, into later sessions, and re-teaches whatever you've lost.
 
 ## Everything lives in the vault
 
